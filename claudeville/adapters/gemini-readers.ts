@@ -42,7 +42,16 @@ async function readJsonFile(filePath: string) {
 async function loadSessionMessages(filePath: string, count: number): Promise<any[]> {
   if (filePath.endsWith('.jsonl')) {
     const lines = await readLines(filePath, { count, scope: 'gemini-adapter' });
-    return parseJsonLines(lines, 'gemini-adapter');
+    const parsed = parseJsonLines(lines, 'gemini-adapter');
+    const messages: any[] = [];
+    for (const entry of parsed) {
+      if (entry && entry.$set && Array.isArray(entry.$set.messages)) {
+        messages.push(...entry.$set.messages);
+      } else {
+        messages.push(entry);
+      }
+    }
+    return messages;
   }
   const session = await readJsonFile(filePath);
   return session && Array.isArray(session.messages) ? session.messages : [];

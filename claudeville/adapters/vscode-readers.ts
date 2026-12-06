@@ -157,6 +157,28 @@ function foldSessionEntry(detail: SessionDetail, entry: any) {
     const text = entry.data.content.trim();
     if (text) detail.lastMessage = text.substring(0, 120);
   }
+
+  // VS Code native chatSessions/*.jsonl (kind 0/1/2 delta format)
+  if (entry.kind === 0 && entry.v && typeof entry.v === 'object') {
+    const selectedId = entry.v.inputState?.selectedModel?.identifier;
+    if (!detail.model && typeof selectedId === 'string' && selectedId.trim()) {
+      detail.model = selectedId.replace(/^copilot\//, '');
+    }
+  }
+
+  if (entry.kind === 2 && Array.isArray(entry.k) && entry.k[0] === 'requests' && Array.isArray(entry.v)) {
+    for (let i = entry.v.length - 1; i >= 0; i--) {
+      const req = entry.v[i];
+      if (!req || typeof req !== 'object') continue;
+      if (!detail.model && typeof req.modelId === 'string' && req.modelId.trim()) {
+        detail.model = req.modelId.replace(/^copilot\//, '');
+      }
+      if (!detail.lastMessage && req.message && typeof req.message.text === 'string') {
+        const text = req.message.text.trim();
+        if (text) detail.lastMessage = text.substring(0, 120);
+      }
+    }
+  }
 }
 
 async function parseSession(filePath: string) {
@@ -340,6 +362,19 @@ async function getRecentMessages(filePath: string, maxItems = 5) {
             text: text.substring(0, 200),
             ts: typeof entry.timestamp === 'number' ? entry.timestamp : 0,
           });
+        }
+      } else if (entry.kind === 2 && Array.isArray(entry.k) && entry.k[0] === 'requests' && Array.isArray(entry.v)) {
+        for (const req of entry.v) {
+          if (req && req.message && typeof req.message.text === 'string') {
+            const text = req.message.text.trim();
+            if (text) {
+              acc.assistantMessage.push({
+                role: 'user',
+                text: text.substring(0, 200),
+                ts: typeof req.timestamp === 'number' ? req.timestamp : 0,
+              });
+            }
+          }
         }
       }
     },

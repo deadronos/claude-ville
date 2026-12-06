@@ -40,6 +40,7 @@ const MIN_ACTIVE_WINDOW_MS = Math.max(
 const SOURCE_PRIORITY = {
   debug: 3,
   transcript: 2,
+  chatSession: 1.5,
   resource: 1,
 };
 
@@ -47,7 +48,7 @@ type ResourceSessionCandidate = {
   channel: string;
   workspaceId: string;
   rawSessionId: string;
-  sourceType: 'debug' | 'transcript' | 'resource';
+  sourceType: 'debug' | 'transcript' | 'chatSession' | 'resource';
   filePath: string;
   project: string;
   mtime: number;
@@ -156,10 +157,52 @@ async function scanAllSessions(activeThresholdMs: number): Promise<{ records: Re
         const workspaceId = workspaceDir.name;
         const workspacePath = path.join(root.workspaceStorageDir, workspaceId);
         const copilotChatDir = path.join(workspacePath, 'GitHub.copilot-chat');
-        if (!fs.existsSync(copilotChatDir)) return [];
+        const chatSessionsDir = path.join(workspacePath, 'chatSessions');
+        if (!fs.existsSync(copilotChatDir) && !fs.existsSync(chatSessionsDir)) return [];
 
         const workspaceProject = await readWorkspacePath(workspacePath);
         const candidates: ResourceSessionCandidate[] = [];
+
+        // VS Code native chatSessions/*.jsonl (kind 0/1/2 delta format)
+        if (fs.existsSync(chatSessionsDir)) {
+          let chatFiles: Dirent[] = [];
+          try {
+            chatFiles = await fs.promises.readdir(chatSessionsDir, { withFileTypes: true });
+          } catch (err) {
+            debugAdapterError('vscode', 'scanAllSessions readdir chatSessions', err, chatSessionsDir);
+            dirsUnreadable += 1;
+            chatFiles = [];
+          }
+
+          const chatEntries = await Promise.all(chatFiles
+            .filter((d: Dirent) => d.isFile() && d.name.endsWith('.jsonl'))
+            .map(async (file: Dirent): Promise<ResourceSessionCandidate | null> => {
+              const chatPath = path.join(chatSessionsDir, file.name);
+              try {
+                const stat = await fs.promises.stat(chatPath);
+                if (now - stat.mtimeMs > effectiveThresholdMs) return null;
+                if (!(await hasRealActivity(chatPath))) return null;
+
+                return {
+                  channel: root.channel,
+                  workspaceId,
+                  rawSessionId: file.name.replace('.jsonl', ''),
+                  sourceType: 'chatSession',
+                  filePath: chatPath,
+                  project: workspaceProject || `vscode:${root.channel}:${workspaceId}`,
+                  mtime: stat.mtimeMs,
+                  tokens: (await parseSession(chatPath)).tokens,
+                };
+              } catch (err) {
+                debugAdapterError('vscode', 'scanAllSessions stat chatSession', err, chatPath);
+                return null;
+              }
+            }));
+
+          candidates.push(...chatEntries.filter((item): item is ResourceSessionCandidate => item !== null));
+        }
+
+        if (!fs.existsSync(copilotChatDir)) return candidates;
 
         // legacy/new debug logs
         const debugLogsDir = path.join(copilotChatDir, 'debug-logs');

@@ -41,6 +41,7 @@ export const PROVIDER_LABELS: Record<string, string> = {
   pi: 'Pi',
   opencode: 'OpenCode',
   hermes: 'Hermes',
+  antigravity: 'Antigravity',
 };
 
 export const PROVIDER_ICONS: Record<string, string> = {
@@ -53,6 +54,7 @@ export const PROVIDER_ICONS: Record<string, string> = {
   pi: 'π',
   opencode: 'OC',
   hermes: 'H',
+  antigravity: 'AG',
 };
 
 export const PROVIDER_COLORS: Record<string, string> = {
@@ -65,6 +67,7 @@ export const PROVIDER_COLORS: Record<string, string> = {
   pi: '#e8d44d',
   opencode: '#f43f5e',
   hermes: '#34d399',
+  antigravity: '#818cf8',
 };
 
 export const TOOL_ICONS: Record<string, string> = {
