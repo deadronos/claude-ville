@@ -62,6 +62,7 @@
 .provider-icon--pi { color: #e8d44d; }
 .provider-icon--opencode { color: #f43f5e; }
 .provider-icon--hermes { color: #34d399; }
+.provider-icon--antigravity { color: #818cf8; }
 .provider-icon--unknown { color: #8b8b9e; }
 
 .provider-badge--claude { color: #a78bfa; background: rgba(167, 139, 250, 0.15); }
@@ -73,6 +74,7 @@
 .provider-badge--pi { color: #e8d44d; background: rgba(232, 212, 77, 0.15); }
 .provider-badge--opencode { color: #f43f5e; background: rgba(244, 63, 94, 0.15); }
 .provider-badge--hermes { color: #34d399; background: rgba(52, 211, 153, 0.15); }
+.provider-badge--antigravity { color: #818cf8; background: rgba(129, 140, 248, 0.15); }
 .provider-badge--unknown { color: #8b8b9e; background: rgba(139, 139, 158, 0.15); }
 
 

@@ -29,6 +29,7 @@ import { VSCodeAdapter } from './vscode.js';
 import { PiAdapter } from './pi.js';
 import { OpenCodeAdapter } from './opencode.js';
 import { HermesAdapter } from './hermes.js';
+import { AntigravityAdapter } from './antigravity.js';
 
 export const adapters: AgentAdapter[] = [
   new ClaudeAdapter(),
@@ -40,6 +41,7 @@ export const adapters: AgentAdapter[] = [
   new PiAdapter(),
   new OpenCodeAdapter(),
   new HermesAdapter(),
+  new AntigravityAdapter(),
 ];
 
 /** What one adapter contributed to a collection, failures included. */

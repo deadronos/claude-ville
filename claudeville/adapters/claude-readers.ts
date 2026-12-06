@@ -46,7 +46,7 @@ function foldDetailEntry(detail: SessionDetail, entry: any) {
   const msg = entry.message;
   if (!msg || msg.role !== 'assistant') return;
 
-  if (!detail.model && msg.model) detail.model = msg.model;
+  if (!detail.model && msg.model && msg.model !== '<synthetic>') detail.model = msg.model;
 
   const content = msg.content;
   if (!Array.isArray(content)) return;
@@ -229,7 +229,9 @@ async function getTokenUsage(sessionFilePath: string) {
 
 async function resolveSessionFilePath(sessionId: string, project: string | null) {
   if (!project) return null;
-  const encoded = project.replace(/\//g, '-');
+  const encoded = project.startsWith('claude:projects:')
+    ? project.slice('claude:projects:'.length)
+    : project.replace(/\//g, '-');
   const projectsDir = path.join(CLAUDE_DIR, 'projects', encoded);
 
   if (sessionId.startsWith('subagent-')) {
@@ -253,7 +255,9 @@ async function resolveSessionFilePath(sessionId: string, project: string | null)
 
 async function getSessionFileActivity(sessionId: string, project: string | null) {
   if (!project) return 0;
-  const encoded = project.replace(/\//g, '-');
+  const encoded = project.startsWith('claude:projects:')
+    ? project.slice('claude:projects:'.length)
+    : project.replace(/\//g, '-');
   const sessionFile = path.join(CLAUDE_DIR, 'projects', encoded, `${sessionId}.jsonl`);
   try {
     if (fs.existsSync(sessionFile)) {
